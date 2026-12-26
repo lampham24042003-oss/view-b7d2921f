@@ -120,10 +120,10 @@ const $=q=>document.querySelector(q),app=$('#app'),stage=$('#stage'),R=1125/2000
 const B64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 let key=null,M=null;const urls={},wait={};
 const gunzip=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-async function raw(n){
+async function raw(n,c){
   if(window.EMB)return B64(EMB[n]);
   for(let t=0;;t++)try{
-    const r=await fetch(n,{referrerPolicy:'no-referrer',credentials:'same-origin'});if(!r.ok)throw 0;
+    const r=await fetch(n,{referrerPolicy:'no-referrer',credentials:'same-origin',cache:c||'default'});if(!r.ok)throw 0;
     const b=await r.arrayBuffer();return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12)))
   }catch(e){if(t>2)throw e;await new Promise(r=>setTimeout(r,500*(t+1)))}
 }
@@ -134,7 +134,7 @@ async function open(){
   const k=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');if(k.length<43)throw 1;
   const kb=B64(k.slice(0,43)+'=');key=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
   const id=hex(await crypto.subtle.digest('SHA-256',kb)).slice(0,32);
-  return JSON.parse(new TextDecoder().decode(await gunzip(await raw(id))))
+  return JSON.parse(new TextDecoder().decode(await gunzip(await raw(id,'no-cache'))))
 }
 /* ---------- khung nhin ---------- */
 const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches;app.classList.add(mouse?'mouse':'touch','ui');
